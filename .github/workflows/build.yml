@@ -1,0 +1,34 @@
+name: Build firmware
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Cai cong cu va thu vien
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sudo BINDIR=/usr/local/bin sh
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib update-index
+          arduino-cli lib install "Adafruit SSD1306" "Adafruit GFX Library" "Adafruit BusIO"
+          cd ~/Arduino/libraries
+          git clone --depth 1 https://github.com/pschatzmann/arduino-audio-tools
+          git clone --depth 1 https://github.com/pschatzmann/arduino-libhelix
+
+      - name: Bien dich
+        run: |
+          mkdir -p ESP32C3_SD_Player
+          cp ESP32C3_SD_Player.ino ESP32C3_SD_Player/
+          arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app --output-dir out ESP32C3_SD_Player
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: out/*.merged.bin
